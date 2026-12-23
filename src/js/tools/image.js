@@ -157,7 +157,16 @@ var image = (function() {
 			}
 		}
 
-		function drawPosit(svg, sc, colors, sq2sc, half) {
+		function drawPosit(svg, sc, colors, sq2sc, half, isOBL) {
+			// Draw OBL faces last so the side stickers cannot cover their grey borders.
+			var faces = [];
+			function drawFace(color, points, trans) {
+				if (isOBL) {
+					faces.push([Transform(points, trans), color]);
+				} else {
+					drawPolygon(svg, color, points, trans);
+				}
+			}
 			for (var i = 0; i < (half ? 12 : 24); i++) {
 				var trans = i < 12 ? [width, sqb, sqb] : [width, sqb * 3, sqb];
 				var val = sc.pieceAt(i);
@@ -177,17 +186,18 @@ var image = (function() {
 							Rotate(cpr, cRot), trans);
 						drawPolygon(svg, colors[ccol[val]],
 							Rotate(cpl, cRot), trans);
-						drawPolygon(svg, colorUD,
-							Rotate(cps, cRot), trans);
+						drawFace(colorUD, Rotate(cps, cRot), trans);
 						i++;
 					}
 				} else { // edge
 					drawPolygon(svg, colors[ecol[val]],
 						Rotate(ep, eRot), trans);
-					drawPolygon(svg, colorUD,
-						Rotate(eps, eRot), trans);
+					drawFace(colorUD, Rotate(eps, eRot), trans);
 				}
 			}
+			faces.forEach(function(face) {
+				svg.addPoly(face[0], face[1], '#737989');
+			});
 		}
 
 		function llImage(sc, sq2sc, img) {
@@ -269,7 +279,7 @@ var image = (function() {
 				}
 			}
 			//draw top and bottom
-			drawPosit(svg, sc, colors, sq2sc);
+			drawPosit(svg, sc, colors, sq2sc, false, isOBL);
 
 			if (recons.at(-1) == '/') {
 				recons.pop();

@@ -79,7 +79,8 @@ try {
 		const solution = document.querySelector('.oblAnswer').textContent;
 		const solved = oblTrainer.snapshot(oblTrainer.apply(solution,state));
 		return !document.querySelector('#oblTrainer svg') && standard.includes('#ff0') &&
-			obl === standard.replaceAll('#ff0','#000') &&
+			(obl.match(/fill:#(?:000|fff);stroke:#737989;/g) || []).length === 16 &&
+			!obl.includes('#ff0') && !standard.includes('#737989') &&
 			solved.every((layer,i)=>layer.every(p=>p[1]===i));
 	}));
 	const scramble = await solve();
