@@ -55,4 +55,3 @@ emit('index.html', html + '</html>');
 const sw = read('dist/sw.js').replace("'css/style.css'", "'css/style.css',\n" +
 	languages.map(lang => "'lang/" + lang + ".js'").join(',\n'));
 writeFileSync('dist/local/sw.js', sw.replace(/cstimer_cache_[a-f0-9]{32}/, 'cstimer_cache_' + hash.digest('hex')));
-

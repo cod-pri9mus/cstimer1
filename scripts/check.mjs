@@ -20,11 +20,13 @@ try {
 	await page.waitForFunction(()=>tools.getCurScramble()[0]==='ftoso' && tools.getCurScramble()[1]);
 	const scramble = await page.evaluate(()=>tools.getCurScramble()[1]);
 	console.log(scramble);
+	assert(scramble.trim().split(/\s+/).length > 1);
 	assert(scramble.trim().split(/\s+/).every(m=>/^(U|D|L|R|F|B|BL|BR)'?$/.test(m)));
 	await page.locator(".mybutton.c6").click();
 	await page.waitForFunction(()=>{
 		const svg = image.draw(tools.getCurScramble()).render();
-		return [...document.images].some(img=>img.naturalWidth && img.src==='data:image/svg+xml;base64,'+btoa(svg));
+		return (svg.match(/<polygon /g) || []).length === 72 &&
+			[...document.images].some(img=>img.naturalWidth && img.src==='data:image/svg+xml;base64,'+btoa(svg));
 	});
 	await page.evaluate(()=>document.activeElement.blur());
 	await page.keyboard.press('Space',{delay:700});
