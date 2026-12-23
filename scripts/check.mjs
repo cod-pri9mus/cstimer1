@@ -51,11 +51,12 @@ try {
 	assert(await page.evaluate(()=>{
 		const text = tools.getCurScramble()[1];
 		const state = oblTrainer.apply(text);
-		const layers = oblTrainer.snapshot(state);
-		const colors = [...document.querySelectorAll('#oblTrainer polygon')].map(p=>p.getAttribute('fill'));
+		const standard = image.draw(['sqrs',text,0]).render();
+		const obl = image.draw(tools.getCurScramble()).render();
 		const solution = document.querySelector('.oblAnswer').textContent;
 		const solved = oblTrainer.snapshot(oblTrainer.apply(solution,state));
-		return colors.length===16 && colors.every((color,i)=>color===(layers.flat()[i][1]?'#fff':'#0a0a0a')) &&
+		return !document.querySelector('#oblTrainer svg') && standard.includes('#ff0') &&
+			obl === standard.replaceAll('#ff0','#000') &&
 			solved.every((layer,i)=>layer.every(p=>p[1]===i));
 	}));
 	const scramble = await solve();

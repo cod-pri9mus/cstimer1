@@ -1513,21 +1513,11 @@ html.cspt:not(.m) .mywindow:hover, html.cspt:not(.m) #leftbar:hover {
     z-index: 1 !important;
 }
 
-#oblTrainer, .oblLayers {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	gap: .8em;
-}
 #oblTrainer {
+	text-align: center;
 	margin: .4em auto 0;
 	max-width: 46rem;
 	font-size: 1rem;
-}
-.oblLayers { gap: .25em; }
-.oblLayers svg {
-	display: block;
-	width: min(8rem, 16vw, 15vh);
 }
 #oblTrainer label { margin: 0 .75em; white-space: nowrap; cursor: pointer; }
 #oblTrainer button {
@@ -1541,6 +1531,4 @@ html.cspt:not(.m) .mywindow:hover, html.cspt:not(.m) #leftbar:hover {
 }
 #oblTrainer button:hover { background: rgba(128,128,128,.15); }
 #scrambleDiv.oblActive select.twolv1 { max-width: min(15em, 46vw); }
-body:has(#scrambleDiv.oblActive) #container { padding-top: 16vh; }
-.oblLayers { text-align: center; }
 .oblAnswer { margin-top: .5em; font-family: monospace; text-wrap: balance; }

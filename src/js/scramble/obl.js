@@ -93,7 +93,6 @@ var oblTrainer = ISCSTIMER && execMain(function() {
 	function mount(div, replace) {
 		var ru = LANG_CUR == 'ru-ru';
 		var panel = $('<div id="oblTrainer">').hide().appendTo(div);
-		var diagrams = $('<div class="oblLayers">').appendTo(panel);
 		var controls = $('<div>').appendTo(panel);
 		var name = $('<strong>').appendTo(controls);
 		var auf = $('<input type="checkbox">');
@@ -123,11 +122,6 @@ var oblTrainer = ISCSTIMER && execMain(function() {
 			auf.prop('checked', kernel.getProp('oblAUF', false)).prop('disabled', kernel.getProp('scrType') != type);
 			answer.text(current.solution);
 			toggle(false);
-			diagrams.empty();
-			snapshot(apply(value[1])).forEach(function(layer, i) {
-				var label = (ru ? ['Верх', 'Низ'] : ['Top', 'Bottom'])[i];
-				diagrams.append($('<div>').html(draw(layer)).append($('<small>').text(label)));
-			});
 		}
 		kernel.regListener('obl', 'scramble', render);
 		kernel.regListener('obl', 'scrambleX', render);
