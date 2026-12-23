@@ -17,7 +17,13 @@ try {
 	assert(await page.evaluate(()=>[...document.styleSheets].some(s=>s.href?.endsWith('/css/style.css') && s.cssRules.length)));
 	const menu = page.locator('select.twolv1').first();
 	const standard = await menu.inputValue();
-	const value = await menu.locator('option').filter({hasText:/Тренировка алгоритмов/}).getAttribute('value');
+	const modes = page.locator('#scrambleDiv select.twolv2');
+	async function selectOBL() {
+		await menu.selectOption({label:'Скваер'});
+		const labels = await modes.locator('option').allTextContents();
+		assert.deepEqual(labels.slice(1,4), ['CSP','PLL','OBL']);
+		await modes.selectOption({label:'OBL'});
+	}
 	async function solve() {
 		const text = await page.evaluate(()=>tools.getCurScramble()[1]);
 		await page.evaluate(()=>document.activeElement.blur());
@@ -28,7 +34,7 @@ try {
 		return text;
 	}
 	const ordinary = await solve();
-	await menu.selectOption(value);
+	await selectOBL();
 	const panel = page.locator('#oblTrainer');
 	await panel.waitFor();
 	assert.deepEqual(await page.evaluate(verifyOBL),[185,2960]);
@@ -64,7 +70,7 @@ try {
 	const imported = await page.evaluate(()=>storage.exportAll());
 	assert.deepEqual(imported.session1,saved.session1);
 	assert.deepEqual(imported.session1.map(time=>time[1]),[ordinary,scramble]);
-	await menu.selectOption(value);
+	await selectOBL();
 	await panel.waitFor();
 	await page.locator("#scrambleDiv .title input").click();
 	await page.waitForFunction(()=>{

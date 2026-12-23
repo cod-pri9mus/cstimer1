@@ -206,9 +206,14 @@ var scramble = ISCSTIMER && execMain(function(rn, rndEl) {
 	var div = $('<div id="scrambleDiv"/>');
 	var title = $('<div />').addClass('title');
 	var selects = [$('<select />'), $('<select />')];
-	scrdata.push([LANG_CUR == 'ru-ru' ? 'Тренировка алгоритмов' : 'Algorithm training', [
-		['Square-1 OBL', 'nocache_sqobl', 0]
-	]]);
+	// Locate the Square-1 submenu by its PLL entry in every language.
+	for (var group of scrdata) {
+		var pll = group[1].findIndex(function(entry) { return entry[1] == 'sq1pll'; });
+		if (pll >= 0) {
+			group[1].splice(pll + 1, 0, ['OBL', 'nocache_sqobl', 0]);
+			break;
+		}
+	}
 	var menu = new kernel.TwoLvMenu(scrdata, loadScrOptsAndGen, selects[0], selects[1], '333');
 	var scrOpt = $('<input type="button" class="icon">').val('\ue994');
 	var scrOptDiv = $('<div>');
