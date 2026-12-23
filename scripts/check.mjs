@@ -1,3 +1,4 @@
+import {verifyOBL} from './verify-obl.mjs';
 import {server} from './serve.mjs';
 import {createRequire} from 'node:module';
 import assert from 'node:assert/strict';
@@ -15,34 +16,63 @@ try {
 	await page.evaluate(()=>extLoader.load());
 	assert(await page.evaluate(()=>[...document.styleSheets].some(s=>s.href?.endsWith('/css/style.css') && s.cssRules.length)));
 	const menu = page.locator('select.twolv1').first();
-	const value = await menu.locator('option').filter({hasText:/^FTO/}).getAttribute('value');
+	const standard = await menu.inputValue();
+	const value = await menu.locator('option').filter({hasText:/Тренировка алгоритмов/}).getAttribute('value');
+	async function solve() {
+		const text = await page.evaluate(()=>tools.getCurScramble()[1]);
+		await page.evaluate(()=>document.activeElement.blur());
+		await page.keyboard.press('Space',{delay:700});
+		await page.waitForTimeout(500);
+		await page.keyboard.press('Space');
+		await page.waitForFunction(async s=>(await storage.get(1)).some(t=>t[1]===s),text);
+		return text;
+	}
+	const ordinary = await solve();
 	await menu.selectOption(value);
-	await page.waitForFunction(()=>tools.getCurScramble()[0]==='ftoso' && tools.getCurScramble()[1]);
-	const scramble = await page.evaluate(()=>tools.getCurScramble()[1]);
-	console.log(scramble);
-	assert(scramble.trim().split(/\s+/).length > 1);
-	assert(scramble.trim().split(/\s+/).every(m=>/^(U|D|L|R|F|B|BL|BR)'?$/.test(m)));
-	await page.locator(".mybutton.c6").click();
-	await page.waitForFunction(()=>{
-		const svg = image.draw(tools.getCurScramble()).render();
-		return (svg.match(/<polygon /g) || []).length === 72 &&
-			[...document.images].some(img=>img.naturalWidth && img.src==='data:image/svg+xml;base64,'+btoa(svg));
-	});
-	await page.evaluate(()=>document.activeElement.blur());
-	await page.keyboard.press('Space',{delay:700});
-	await page.waitForTimeout(500);
-	await page.keyboard.press('Space');
-	await page.waitForFunction(async s=>(await storage.get(1)).some(t=>t[1]===s),scramble);
+	const panel = page.locator('#oblTrainer');
+	await panel.waitFor();
+	assert.deepEqual(await page.evaluate(verifyOBL),[185,2960]);
+	const auf = panel.locator('input');
+	assert.equal(await auf.isChecked(),false);
+	const base = await page.evaluate(()=>tools.getCurScramble()[1]);
+	assert(await page.evaluate(s=>oblCases.some(row=>row[2]===s),base));
+	await auf.check();
+	await auf.uncheck();
+	assert.equal(await page.evaluate(()=>tools.getCurScramble()[1]),base);
+	await auf.check();
+	await panel.locator('button').click();
+	await panel.locator('.oblAnswer').waitFor();
+	assert(await page.evaluate(()=>{
+		const text = tools.getCurScramble()[1];
+		const state = oblTrainer.apply(text);
+		const layers = oblTrainer.snapshot(state);
+		const colors = [...document.querySelectorAll('#oblTrainer polygon')].map(p=>p.getAttribute('fill'));
+		const solution = document.querySelector('.oblAnswer').textContent;
+		const solved = oblTrainer.snapshot(oblTrainer.apply(solution,state));
+		return colors.length===16 && colors.every((color,i)=>color===(layers.flat()[i][1]?'#fff':'#0a0a0a')) &&
+			solved.every((layer,i)=>layer.every(p=>p[1]===i));
+	}));
+	const scramble = await solve();
 	await page.reload();
-	await page.waitForFunction(()=>window.tools?.getCurScramble()?.[0]==='ftoso');
+	await page.waitForFunction(()=>window.tools?.getCurScramble()?.[0]==='nocache_sqobl');
+	assert(await auf.isChecked());
+	await menu.selectOption(standard);
+	await page.waitForFunction(()=>tools.getCurScramble()[0]==='333');
+	assert(await panel.isHidden());
 	const saved = await page.evaluate(()=>storage.exportAll());
 	await page.evaluate(data=>storage.importAll(data),saved);
 	const imported = await page.evaluate(()=>storage.exportAll());
 	assert.deepEqual(imported.session1,saved.session1);
-	assert.equal(Object.values(imported).flat().length,1);
-	assert(JSON.stringify(saved).includes(scramble));
+	assert.deepEqual(imported.session1.map(time=>time[1]),[ordinary,scramble]);
+	await menu.selectOption(value);
+	await panel.waitFor();
+	await page.locator("#scrambleDiv .title input").click();
+	await page.waitForFunction(()=>{
+		const images = [...document.querySelectorAll(".sflt img")];
+		return images.length===185 && images.every(img=>img.naturalWidth);
+	});
 	assert.deepEqual(errors,[]);
-	console.log('FTO passed',url);
+	console.log('Passed: 185 base cases, 2960 AUF variants, 3x3 and OBL solves, reload and import',url);
 } finally {
 	await browser.close();
 	server.close();

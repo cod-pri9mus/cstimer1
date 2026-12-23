@@ -206,6 +206,9 @@ var scramble = ISCSTIMER && execMain(function(rn, rndEl) {
 	var div = $('<div id="scrambleDiv"/>');
 	var title = $('<div />').addClass('title');
 	var selects = [$('<select />'), $('<select />')];
+	scrdata.push([LANG_CUR == 'ru-ru' ? 'Тренировка алгоритмов' : 'Algorithm training', [
+		['Square-1 OBL', 'nocache_sqobl', 0]
+	]]);
 	var menu = new kernel.TwoLvMenu(scrdata, loadScrOptsAndGen, selects[0], selects[1], '333');
 	var scrOpt = $('<input type="button" class="icon">').val('\ue994');
 	var scrOptDiv = $('<div>');
@@ -423,7 +426,9 @@ var scramble = ISCSTIMER && execMain(function(rn, rndEl) {
 			} else {
 				scramble = scramblers[realType](realType, len, rndState(scrFlt[1], getExtra(realType, 1)), neutLevel, scrFlt[1]);
 			}
-			genCachedScramble([realType, len, rndState(scrFlt[1], getExtra(realType, 1)), neutLevel, scrFlt[1]], detailType);
+			if (!realType.startsWith('nocache_')) {
+				genCachedScramble([realType, len, rndState(scrFlt[1], getExtra(realType, 1)), neutLevel, scrFlt[1]], detailType);
+			}
 			return;
 		}
 
@@ -1025,6 +1030,10 @@ var scramble = ISCSTIMER && execMain(function(rn, rndEl) {
 		title.append($('<nobr>').append(selects[0], ' ', selects[1], ' ', scrOpt), " <wbr>");
 		title.append($('<nobr>').append(lastClick, '/', nextClick, ' ', SCRAMBLE_SCRAMBLE));
 		div.append(title, ssdiv.append(sdiv).click(procScrambleClick));
+		oblTrainer.mount(div, function(text) {
+			if (isDisplayLast) procNextClick();
+			if (type == 'nocache_sqobl') scrambleOK(text);
+		});
 		tools.regTool('scrgen', TOOLS_SCRGEN, scrambleGenerator);
 		ssdiv.click(function() {
 			title.show();

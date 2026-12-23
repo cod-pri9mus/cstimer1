@@ -36,6 +36,8 @@
   <script type="text/javascript" src="js/scramble/scramble_333_edit.js"></script>
   <script type="text/javascript" src="js/scramble/scramble_444.js"></script>
   <script type="text/javascript" src="js/scramble/scramble_sq1_new.js"></script>
+  <script type="text/javascript" src="js/scramble/obl_cases.js"></script>
+  <script type="text/javascript" src="js/scramble/obl.js"></script>
   <script type="text/javascript" src="js/scramble/pyraminx.js"></script>
   <script type="text/javascript" src="js/scramble/skewb.js"></script>
   <script type="text/javascript" src="js/scramble/2x2x2.js"></script>

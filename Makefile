@@ -37,6 +37,8 @@ scramble/megascramble.js \
 scramble/scramble_333_edit.js \
 scramble/scramble_444.js \
 scramble/scramble_sq1_new.js \
+scramble/obl_cases.js \
+scramble/obl.js \
 scramble/pyraminx.js \
 scramble/skewb.js \
 scramble/2x2x2.js \
