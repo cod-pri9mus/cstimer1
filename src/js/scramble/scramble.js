@@ -206,14 +206,12 @@ var scramble = ISCSTIMER && execMain(function(rn, rndEl) {
 	var div = $('<div id="scrambleDiv"/>');
 	var title = $('<div />').addClass('title');
 	var selects = [$('<select />'), $('<select />')];
-	// Locate the Square-1 submenu by its PLL entry in every language.
-	for (var group of scrdata) {
-		var pll = group[1].findIndex(function(entry) { return entry[1] == 'sq1pll'; });
-		if (pll >= 0) {
-			group[1].splice(pll + 1, 0, ['OBL', 'nocache_sqobl', 0]);
-			break;
-		}
-	}
+	algTrainer.install(scrdata);
+	var activeDrill, lastDrill;
+	var renderDrill = algTrainer.mount(div, function(item) {
+		activeDrill = item;
+		scrambleOK(item.scramble);
+	});
 	var menu = new kernel.TwoLvMenu(scrdata, loadScrOptsAndGen, selects[0], selects[1], '333');
 	var scrOpt = $('<input type="button" class="icon">').val('\ue994');
 	var scrOptDiv = $('<div>');
@@ -238,6 +236,9 @@ var scramble = ISCSTIMER && execMain(function(rn, rndEl) {
 	var scrTPRe = /^\$T([a-zA-Z0-9]+)(-[0-9]+)?\$\s*(.*)$/;
 
 	function genScramble() {
+		if (!isDisplayLast) lastDrill = activeDrill;
+		activeDrill = null;
+		renderDrill(null);
 		kernel.blur();
 		kernel.pushSignal('scrambling', type);
 		sdiv.html(SCRAMBLE_SCRAMBLING + '...');
@@ -272,6 +273,7 @@ var scramble = ISCSTIMER && execMain(function(rn, rndEl) {
 
 	function procLastClick() {
 		isDisplayLast = true;
+		renderDrill(lastDrill, true);
 		sdiv.html(scrStd(lasttype, lastscramble, lastlen, true));
 		lastClick.removeClass('click').unbind('click');
 		if (lastscramble != undefined) {
@@ -282,6 +284,7 @@ var scramble = ISCSTIMER && execMain(function(rn, rndEl) {
 	function procNextClick() {
 		if (isDisplayLast) {
 			isDisplayLast = false;
+			renderDrill(activeDrill);
 			sdiv.html(scrStd(type, scramble, len, true));
 			lastClick.addClass('click').reclk(procLastClick);
 			kernel.pushSignal('scrambleX', scrStd(type, scramble, len));
@@ -291,6 +294,9 @@ var scramble = ISCSTIMER && execMain(function(rn, rndEl) {
 	}
 
 	function pushScramble(_scramble) {
+		if (!isDisplayLast) lastDrill = activeDrill;
+		activeDrill = null;
+		renderDrill(null);
 		if (!isDisplayLast) {
 			lasttype = type;
 			lastscramble = scramble;
@@ -421,6 +427,11 @@ var scramble = ISCSTIMER && execMain(function(rn, rndEl) {
 			remoteScrambleGen.clear();
 		}
 
+		if (algTrainer.sets[realType]) {
+			activeDrill = algTrainer.generate(algTrainer.sets[realType], rndState(scrFlt[1], getExtra(realType, 1)));
+			scramble = activeDrill.scramble;
+			return;
+		}
 		if (realType in scramblers) {
 			var cachedScr = $.getStorage('cachedScr', {}) || {};
 			var detailType = JSON.stringify([realType, len, scrFlt[1], neutLevel]);
@@ -441,6 +452,7 @@ var scramble = ISCSTIMER && execMain(function(rn, rndEl) {
 	}
 
 	function scrambleOK(scrStr) {
+		renderDrill(activeDrill);
 		scramble = (scrStr || scramble).replace(/(\s*)$/, "");
 		sdiv.html(scrStd(type, scramble, len, true));
 		kernel.pushSignal('scramble', scrStd(type, scramble, len));
@@ -962,12 +974,14 @@ var scramble = ISCSTIMER && execMain(function(rn, rndEl) {
 			var n_scramble = ~~scrNum.val();
 			genScrambles = "";
 			var scramble_copy = scramble;
+			var drillCopy = activeDrill;
 			var pre = prefix.val();
 			for (var i = 0; i < n_scramble; i++) {
 				calcScramble();
 				genScrambles += pre.replace('1', i + 1) + scramble + "\n";
 			}
 			scramble = scramble_copy;
+			activeDrill = drillCopy;
 			output.text(genScrambles);
 			$.clipboardCopy(genScrambles).then(
 				logohint.push.bind(logohint, LGHINT_SCRCOPY),
@@ -1034,11 +1048,7 @@ var scramble = ISCSTIMER && execMain(function(rn, rndEl) {
 
 		title.append($('<nobr>').append(selects[0], ' ', selects[1], ' ', scrOpt), " <wbr>");
 		title.append($('<nobr>').append(lastClick, '/', nextClick, ' ', SCRAMBLE_SCRAMBLE));
-		div.append(title, ssdiv.append(sdiv).click(procScrambleClick));
-		oblTrainer.mount(div, function(text) {
-			if (isDisplayLast) procNextClick();
-			if (type == 'nocache_sqobl') scrambleOK(text);
-		});
+		div.prepend(title, ssdiv.append(sdiv).click(procScrambleClick));
 		tools.regTool('scrgen', TOOLS_SCRGEN, scrambleGenerator);
 		ssdiv.click(function() {
 			title.show();

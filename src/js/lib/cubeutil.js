@@ -451,7 +451,8 @@ var cubeutil = (function() {
 		var moves = scramble.split(' ');
 		var m, w, f, p;
 		for (var s = 0; s < moves.length; s++) {
-			m = scrambleReg.exec(moves[s]);
+			// A primed half turn is the same move as an unprimed half turn.
+			m = scrambleReg.exec(moves[s].replace(/2'$/, '2'));
 			if (m == null) {
 				continue;
 			}

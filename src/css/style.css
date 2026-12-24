@@ -1513,14 +1513,14 @@ html.cspt:not(.m) .mywindow:hover, html.cspt:not(.m) #leftbar:hover {
     z-index: 1 !important;
 }
 
-#oblTrainer {
+#trainingPanel {
 	text-align: center;
 	margin: .4em auto 0;
 	max-width: 46rem;
 	font-size: 1rem;
 }
-#oblTrainer label { margin: 0 .75em; white-space: nowrap; cursor: pointer; }
-#oblTrainer button {
+#trainingPanel label { margin: 0 .75em; white-space: nowrap; cursor: pointer; }
+#trainingPanel button {
 	cursor: pointer;
 	font: inherit;
 	color: inherit;
@@ -1529,6 +1529,6 @@ html.cspt:not(.m) .mywindow:hover, html.cspt:not(.m) #leftbar:hover {
 	border-radius: .3em;
 	padding: .2em .6em;
 }
-#oblTrainer button:hover { background: rgba(128,128,128,.15); }
-#scrambleDiv.oblActive select.twolv1 { max-width: min(15em, 46vw); }
-.oblAnswer { margin-top: .5em; font-family: monospace; text-wrap: balance; }
+#trainingPanel button:hover { background: rgba(128,128,128,.15); }
+#scrambleDiv.trainingActive select.twolv1 { max-width: min(15em, 46vw); }
+.trainingAnswer { margin-top: .5em; font-family: monospace; text-wrap: balance; }

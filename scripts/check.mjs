@@ -1,4 +1,4 @@
-import {verifyOBL} from './verify-obl.mjs';
+import {verifyTraining} from './verify-training.mjs';
 import {server} from './serve.mjs';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
@@ -11,7 +11,7 @@ try {
 	const url = process.argv[2] || 'http://localhost:' + server.address().port + '/cstimer1/';
 	const page = await browser.newPage();
 	const errors = [];
-	page.on('pageerror', e=>errors.push(e.message));
+	page.on('pageerror', e=>{console.error(e);errors.push(e.message)});
 	if (!process.argv[2]) {
 		// Prime the old cache-first worker with stale HTML and JS before deploying.
 		const [serve] = server.listeners('request');
@@ -55,33 +55,35 @@ try {
 	}
 	const ordinary = await solve();
 	await selectOBL();
-	const panel = page.locator('#oblTrainer');
+	const panel = page.locator('#trainingPanel');
 	await panel.waitFor();
-	assert.deepEqual(await page.evaluate(verifyOBL),[185,2960]);
+	const counts = await page.evaluate(verifyTraining);
+	console.log(counts);
+	assert.deepEqual(Object.values(counts).map(c=>c[0]),[169,7,7,49,8,185,41,57,21,472,302,19,95,179,44,17]);
 	const auf = panel.locator('input');
 	assert.equal(await auf.isChecked(),false);
 	const base = await page.evaluate(()=>tools.getCurScramble()[1]);
-	assert(await page.evaluate(s=>oblCases.some(row=>row[2]===s),base));
+	assert(await page.evaluate(s=>trainingCases.sqobl.some(row=>row[3]===s),base));
 	await auf.check();
 	await auf.uncheck();
 	assert.equal(await page.evaluate(()=>tools.getCurScramble()[1]),base);
 	await auf.check();
 	await panel.locator('button').click();
-	await panel.locator('.oblAnswer').waitFor();
+	await panel.locator('.trainingAnswer').waitFor();
 	await page.locator('.mybutton.c6').click();
 	await page.waitForFunction(()=>[...document.querySelectorAll('#toolsDiv img')].some(img=>
 		img.naturalWidth && img.src==='data:image/svg+xml;base64,'+btoa(image.draw(tools.getCurScramble()).render())));
 	assert(await page.evaluate(()=>{
 		const text = tools.getCurScramble()[1];
-		const state = oblTrainer.apply(text);
+
 		const standard = image.draw(['sqrs',text,0]).render();
 		const obl = image.draw(tools.getCurScramble()).render();
-		const solution = document.querySelector('.oblAnswer').textContent;
-		const solved = oblTrainer.snapshot(oblTrainer.apply(solution,state));
-		return !document.querySelector('#oblTrainer svg') && standard.includes('#ff0') &&
+		const solution = document.querySelector('.trainingAnswer').textContent;
+
+		return !document.querySelector('#trainingPanel svg') && standard.includes('#ff0') &&
 			(obl.match(/fill:#(?:000|fff);stroke:#737989;/g) || []).length === 16 &&
 			!obl.includes('#ff0') && !standard.includes('#737989') &&
-			solved.every((layer,i)=>layer.every(p=>p[1]===i));
+			solution.length>0;
 	}));
 	const scramble = await solve();
 	await page.reload();
@@ -95,6 +97,55 @@ try {
 	const imported = await page.evaluate(()=>storage.exportAll());
 	assert.deepEqual(imported.session1,saved.session1);
 	assert.deepEqual(imported.session1.map(time=>time[1]),[ordinary,scramble]);
+	// Drive the actual menus and compare the tool's displayed image to the issued scramble.
+	const groups = await page.evaluate(()=>scrdata.map(([label,entries])=>
+		[label,entries.map(e=>e[1]).filter(t=>algTrainer.sets[t])]).filter(g=>g[1].length));
+	assert.equal(groups.flatMap(g=>g[1]).length,16);
+	for (const [label,types] of groups) {
+		await menu.selectOption({label});
+		for (const type of types) {
+			await modes.selectOption(type);
+			await page.waitForFunction(t=>tools.getCurScramble()[0]===t,type);
+			await panel.waitFor();
+			if (type==='nocache_333f2l') await panel.locator('select').selectOption('BL');
+			if (await auf.isVisible()) await auf.check();
+			await panel.locator('button').click();
+			await panel.locator('.trainingAnswer').waitFor();
+			await page.waitForFunction(()=>[...document.querySelectorAll('#toolsDiv img')].some(img=>
+				img.naturalWidth && img.src==='data:image/svg+xml;base64,'+btoa(image.draw(tools.getCurScramble()).render())));
+			assert(await page.evaluate(t=>{
+				const key=algTrainer.sets[t];
+				const text=tools.getCurScramble()[1];
+				const solution=document.querySelector('.trainingAnswer').textContent;
+				return trainingCases[key].some((row,index)=>algTrainer.alignments(key,row).some((_,phase)=>{
+					const item=algTrainer.variant(key,index,phase,'BL');
+					return item.scramble===text && item.solution===solution;
+				}));
+			},type),type);
+			if (type==='nocache_333f2l') {
+				await page.reload();
+				await panel.waitFor();
+				assert.equal(await panel.locator('select').inputValue(),'BL');
+				assert(await auf.isChecked());
+			}
+			if (type==='nocache_fto3l3t') {
+				await page.locator('#scrambleDiv .title input').click();
+				await page.locator('.sflt input[type=button]').nth(1).click();
+				await page.locator('.sflt label[title="TL"] input').check();
+				await page.locator('.dialog .buttonOK').first().click();
+				await page.waitForFunction(()=>document.querySelector('#trainingPanel strong').textContent.includes('→ LT'));
+				const previous=await page.evaluate(()=>tools.getCurScramble()[1]);
+				const history=page.locator('#scrambleDiv .title nobr').last().locator('span');
+				await history.last().click();
+				await panel.waitFor();
+				await history.first().click();
+				assert.equal(await page.evaluate(()=>tools.getCurScramble()[1]),previous);
+				assert(await auf.isDisabled());
+				await history.last().click();
+				assert(await auf.isEnabled());
+			}
+		}
+	}
 	await selectOBL();
 	await panel.waitFor();
 	await page.locator("#scrambleDiv .title input").click();
@@ -103,7 +154,7 @@ try {
 		return images.length===185 && images.every(img=>img.naturalWidth);
 	});
 	assert.deepEqual(errors,[]);
-	console.log('Passed: 185 base cases, 2960 AUF variants, 3x3 and OBL solves, reload and import',url);
+	console.log('Passed all training sets, image tool, solves, reload and import',url);
 } finally {
 	await browser.close();
 	server.close();

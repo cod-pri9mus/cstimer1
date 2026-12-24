@@ -1,46 +1,41 @@
-# Mod 1 — Square-1 OBL training in csTimer
+# Algorithm training in csTimer
 
-OBL (Orient Both Layers) practice uses the regular csTimer timer and the active session. The goal is to restore cube shape with the upper-layer pieces on top and the lower-layer pieces on the bottom. The side colors do not need to be solved.
+Choose the puzzle in the first scramble menu, then a training set in the second. The case count opens the standard case filter. Use **Tools → Draw scramble** to see the position and **Solution** to reveal the algorithm. The previous and next controls keep the case and solution together, even when two cards share a setup.
 
-## Practice a case
+| Menu | Training sets | Cards |
+| --- | --- | ---: |
+| Square-1 | CS (169), EO (7), CO (7), EP (49), CP (8), OBL (185) | 425 |
+| 3×3×3 | F2L (41), OLL (57), PLL (21), ZBLL (472), ZBLS (302) | 893 |
+| FTO | L2C (19), LBT (95), 1-Look L3T (179), 2-Look L3T (44), 3-Look L3T (17) | 354 |
 
-1. Choose **Square-1 → OBL** in the scramble menus. OBL appears immediately after PLL.
-2. Click the case count to open the filter. Select one case for repeated practice or several for a mixed set. All 185 cases have previews.
-3. Open **Tools** and select the scramble image tool to see the current position. The panel under the scramble contains the case name, **AUF**, and **Solution**.
-4. Apply the scramble, time the solve as usual, and use **Solution** to reveal or hide the algorithm. Each new scramble hides the answer again.
+## Data and case selection
 
-## How a scramble is generated
+The [importer](scripts/import-training.mjs) reads 16 catalogs from Alg Trainer commit `63288ade10515dcd3e2fbcf54ee3c8994e240de3`. To regenerate the [catalog](src/js/scramble/training_cases.js), run `node scripts/import-training.mjs <checkout>` with a local checkout of that revision. The importer checks the Git blob of each source file. The static site needs only the generated catalog.
 
-[obl_cases.js](src/js/scramble/obl_cases.js) contains the 185 cases adapted from `data/obl/algorithms.json` in Alg Trainer v2.0.0. Each row stores the case ID, display name, original setup, solution, and a pattern used to verify case identity.
+- Square-1 uses the original `base_setup` and `solution`. CS comes from `data/algorithms.json`. Five pairs of CS cards share setups and solutions in the source. Their IDs and labels are preserved.
+- F2L, OLL and PLL derive the setup by reversing the solution and inverting each move. For F2L, choose FR, FL, BL or BR. The trainer rotates the algorithm into that slot before inversion.
+- ZBLL, ZBLS and FTO use the supplied `setup` and `solution`. The standard filter exposes the source groups. For 2-Look L3T, PF leads to TCP. For 3-Look L3T, PF leads to TL and TL leads to LT. The panel names the next stage. Each drill times a single stage.
 
-[scramble.js](src/js/scramble/scramble.js) locates the Square-1 menu by the internal PLL identifier. This works across translations. [obl.js](src/js/scramble/obl.js) registers `nocache_sqobl` with the existing case filter. The generator skips scramble prefetching so that changing AUF immediately updates the current case.
+## AUF and diagrams
 
-| AUF setting | Scramble | Solution |
-| --- | --- | --- |
-| Off (default) | Original setup in its stored orientation | Original algorithm |
-| On | Add independent layer turns to the final setup move | Subtract those turns from the first solution move |
+[training.js](src/js/scramble/training.js) saves AUF separately for each set and retains the original OBL preference. Toggle AUF to regenerate the same case. With AUF off, the trainer uses the base setup for the selected slot. With AUF on, it adds a legal alignment to the setup and prepends its inverse to the solution. The original alignment is also a possible choice.
 
-Each layer can turn by 0, 3, 6, or −3 units. One unit is 30°, so these are quarter-turn increments that preserve the case and slice boundaries. The 16 possible pairs include the original alignment. csTimer saves the checkbox under `oblAUF` and shows it only during OBL practice.
+| Set | Alignments |
+| --- | --- |
+| Square-1 CS | Independent turns to piece boundaries where both ends of each cut are clear |
+| Square-1 CO, EO, OBL | Independent quarter turns on each layer |
+| Square-1 CP, EP | Equal quarter turns on both layers to preserve relative side colors |
+| 3×3 | Zero to three U quarter turns |
+| FTO | No turn, U or U' (120° increments) |
 
-For example, if the setup ends in `(-1,0)` and the solution starts with `(1,0)`, choosing `(3,-3)` changes those moves to `(2,-3)` and `(-2,3)`. The adjustment cancels before the first slice of the solution.
+For Square-1, adjacent layer turns merge into one pair. For example, an extra `(3,-3)` changes a final setup turn of `(-1,0)` to `(2,-3)`. A first solution turn of `(1,0)` becomes `(-2,3)`.
 
-## Diagrams and saved results
+[tools.js](src/js/tools/tools.js) maps training types to the existing [scramble renderer](src/js/tools/image.js). The tool receives the actual scramble, including AUF. Filter previews use the base setup. OBL keeps black and white pieces with gray outlines. No external diagrams or rendering code are required.
 
-- **Current position.** [tools.js](src/js/tools/tools.js) routes OBL to the standard Square-1 renderer in [image.js](src/js/tools/image.js). It applies the issued scramble to the [SqCubie model](src/js/scramble/scramble_sq1_new.js). For OBL, the default yellow becomes black. Gray outlines (`#737989`) separate all 16 face pieces. Side colors and the regular Square-1 palette stay unchanged.
-- **Filter previews.** The trainer draws compact SVG thumbnails from the original setups. It adapts the layer and color logic from Alg Trainer's `colored_snapshot()` and `drawShape()`. A six-unit offset on the upper layer accounts for the different indexing conventions.
-- **Sessions.** Each solve uses the existing result format and records the actual scramble, including any alignment adjustment. The session storage and import formats are unchanged. Local and hosted copies use separate browser storage, so use file export and import to transfer results between them.
+## Storage, builds and checks
 
-## Build and verification
+The timer records each solve and its scramble in the active session using the existing storage format. Local and hosted sites have separate browser storage. Use a csTimer file export to transfer results between them.
 
-Run these commands from the repository root with Node.js 24.2 or later.
+Run `node scripts/build.mjs` and `node scripts/serve.mjs` with Node.js 24.2 or later. Open [the local timer](http://localhost:8080/cstimer1/). The static files in `dist/local` run on GitHub Pages without Python or PHP.
 
-```sh
-node scripts/build.mjs
-node scripts/serve.mjs
-```
-
-Open [the local timer](http://localhost:8080/cstimer1/). The build uses the source order in the Makefile and writes a static site to `dist/local`. GitHub Pages serves the trainer without a Python or PHP server. Versioned asset URLs and the [service worker](scripts/pages-worker.js) keep updated scripts separate from older cached copies while supporting offline use.
-
-[verify-obl.mjs](scripts/verify-obl.mjs) independently replays 185 original setups and 2,960 AUF variants. It checks slice legality, case identity, agreement with SqCubie, thumbnail colors, and the OBL goal after each solution.
-
-[check.mjs](scripts/check.mjs) runs those checks in a browser and tests the menu, filter previews, scramble image, AUF persistence, ordinary 3×3 solves, OBL solves, and a session export/import round trip. With `playwright-core` 1.66.1 available and Edge on Windows or Chrome on Linux, run `node scripts/check.mjs` after building. The local test also simulates an upgrade from an older cached page.
+Run `node scripts/check.mjs` with playwright-core 1.66.1 and Edge on Windows or Chrome on Linux. An optional URL argument targets a deployed site. The [model checks](scripts/verify-training.mjs) cover 1,672 cards and 13,698 combinations of case, slot and alignment, including the base positions. They check legal cuts, stage goals and rendering. ZBLS must finish F2L and orient the edges. Partial FTO results must match a setup in the next group up to a U turn. The [browser checks](scripts/check.mjs) exercise menus, the image tool, subgroup filtering, slot and AUF persistence, solve recording and session import.
