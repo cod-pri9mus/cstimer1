@@ -30,7 +30,7 @@ The [importer](scripts/import-training.mjs) reads 16 catalogs from Alg Trainer c
 
 For Square-1, adjacent layer turns merge into one pair. For example, an extra `(3,-3)` changes a final setup turn of `(-1,0)` to `(2,-3)`. A first solution turn of `(1,0)` becomes `(-2,3)`.
 
-[tools.js](src/js/tools/tools.js) maps training types to the existing [scramble renderer](src/js/tools/image.js). The tool receives the actual scramble, including AUF. Filter previews use the base setup. **Settings → Color scheme → Square-1** controls the top and bottom colors across all Square-1 modes. The defaults are black and white, with gray outlines between pieces. The controls share the existing SQ1 palette and preserve saved colors. No external diagrams or rendering code are required.
+[tools.js](src/js/tools/tools.js) maps training types to the existing [scramble renderer](src/js/tools/image.js). The tool receives the actual scramble, including AUF. Filter previews use the base setup. **Settings → Color scheme → Square-1** controls the top and bottom colors across all Square-1 modes. The defaults are black and white, with gray outlines between pieces. Choose two different colors from black, yellow and white. The color of the opposite face is disabled. Older palettes keep their four side colors and use valid, distinct top and bottom colors. No external diagrams or rendering code are required.
 
 ## Storage, builds and checks
 

@@ -175,17 +175,48 @@ var kernel = execMain(function() {
 			"scheme": '\u25e9'
 		};
 
-		// Share the existing U/R/F/D/L/B palette with the six swatches in Color.
+		var lids = ['#000', '#ff0', '#fff'];
+		var squareDefault = '#000#f80#0f0#fff#f00#00f';
+
+		// Keep the U/R/F/D/L/B storage format and the four custom side colors.
+		function normalizeSquare(value) {
+			if (!/^(#[0-9a-f]{3}){6}$/i.test(value)) return squareDefault;
+			var colors = value.match(/#[0-9a-f]{3}/gi);
+			colors[0] = colors[0].toLowerCase();
+			colors[3] = colors[3].toLowerCase();
+			if (!lids.includes(colors[0])) colors[0] = colors[3] == '#000' ? '#fff' : '#000';
+			if (!lids.includes(colors[3]) || colors[3] == colors[0]) colors[3] = colors[0] == '#fff' ? '#000' : '#fff';
+			return colors.join('');
+		}
+
+		function updateSquareButtons(value) {
+			var colors = value.match(/#[0-9a-f]{3}/gi);
+			optTable.find('.squareScheme button').each(function() {
+				var index = +this.getAttribute('data-face');
+				this.disabled = colors[3 - index] == this.value;
+				this.setAttribute('aria-pressed', colors[index] == this.value);
+			});
+		}
+
 		function squareScheme() {
 			var labels = ruScheme ? ['Верх', 'Низ'] : ['Top', 'Bottom'];
-			var colors = getProp('colsq1').match(/#[0-9a-f]{3}/gi);
+			var names = ruScheme ? ['Чёрный', 'Жёлтый', 'Белый'] : ['Black', 'Yellow', 'White'];
 			var box = $('<div class="squareScheme">').append($('<strong>').text(ruScheme ? 'Скваер' : 'Square-1'));
 			[0, 3].forEach(function(index, i) {
-				var input = $('<input type="color" name="colsq1">').attr('data', index + 1)
-					.val($.nearColor(colors[index], 0, true)).change(procClick);
-				box.append($('<label>').append(labels[i] + ' — ', input));
+				var row = $('<div role="group">').attr('aria-label', labels[i]).appendTo(box);
+				row.append($('<span>').text(labels[i] + ' —'));
+				lids.forEach(function(color, j) {
+					$('<button type="button">').attr({'data-face': index, 'aria-label': names[j], title: names[j]})
+						.val(color).css({background: color, color: j ? '#000' : '#fff'}).click(function() {
+							var colors = getProp('colsq1').match(/#[0-9a-f]{3}/gi);
+							if (colors[3 - index] == color) return;
+							colors[index] = color;
+							setProp('colsq1', colors.join(''));
+						}).appendTo(row);
+				});
 			});
 			optTable.append($('<tr>').append($('<td colspan="3">').append(box)));
+			updateSquareButtons(getProp('colsq1'));
 		}
 
 		function generateDiv() {
@@ -256,9 +287,14 @@ var kernel = execMain(function() {
 						proSet[0] = $('<input type="text" name="' + key + '" style="display:none">').val(curVal);
 						var colorsInput = [];
 						for (var i = 0; i < val.length; i++) {
+							if (key == 'colsq1' && (i == 0 || i == 3)) continue;
 							colorsInput.push($('<input type="color" name="' + key + '" data="' + (i + 1) + '" class="mulcolor">').val($.nearColor(val[i], 0, true)).change(procClick));
 						}
 						valTd.append(proSet[2], ': ', proSet[0], colorsInput);
+						if (key == 'colsq1') {
+							valTd.append(' ', $('<span class="click">').text(ruScheme ? 'Верх / Низ' : 'Top / Bottom')
+								.click(function() { subDivs['scheme'][0].click(); }));
+						}
 					} else if (type == 5) { //internal
 						if ($.urlParam('debug')) {
 							proSet[0] = $('<input type="text" name="' + key + '" readonly>').val(curVal);
@@ -312,6 +348,7 @@ var kernel = execMain(function() {
 		}
 
 		function setProp(key, value, signalType) {
+			if (key == 'colsq1') value = normalizeSquare(value);
 			for (var module in proSets) {
 				if (key in proSets[module] && proSets[module][key][0] !== undefined && proSets[module][key][0].val() != value) {
 					proSets[module][key][0].val(value);
@@ -321,6 +358,7 @@ var kernel = execMain(function() {
 			if (getProp(key) !== value) {
 				properties[key] = value;
 				if (key == 'colsq1') {
+					updateSquareButtons(value);
 					optTable.find('input[type=color][name=colsq1]').each(function() {
 						var offset = (+this.getAttribute('data') - 1) * 4;
 						this.value = $.nearColor(value.slice(offset, offset + 4), 0, true);
@@ -371,6 +409,7 @@ var kernel = execMain(function() {
 
 		function load() {
 			properties = $.getStorage('properties', {});
+			if ('colsq1' in properties) properties['colsq1'] = normalizeSquare(properties['colsq1']);
 		}
 
 		$(function() {
