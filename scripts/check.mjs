@@ -80,15 +80,35 @@ try {
 		const obl = image.draw(tools.getCurScramble()).render();
 		const solution = document.querySelector('.trainingAnswer').textContent;
 
-		return !document.querySelector('#trainingPanel svg') && standard.includes('#ff0') &&
+		return !document.querySelector('#trainingPanel svg') && standard===obl &&
 			(obl.match(/fill:#(?:000|fff);stroke:#737989;/g) || []).length === 16 &&
-			!obl.includes('#ff0') && !standard.includes('#737989') &&
+			!obl.includes('#ff0') &&
 			solution.length>0;
 	}));
+	await page.locator('.mybutton.c1').click();
+	const scheme = page.locator('.options .tab').last();
+	assert.match(await scheme.innerText(),/Цветовая схема/i);
+	await page.waitForFunction(()=>!$('.dialog').is(':animated'));
+	await scheme.click();
+	await page.waitForFunction(()=>$('.squareScheme').offset().top < $('.dialog .tabValue').offset().top + 100);
+	const colors = page.locator('.squareScheme input');
+	assert.equal(await colors.nth(0).inputValue(),'#000000');
+	assert.equal(await colors.nth(1).inputValue(),'#ffffff');
+	await colors.nth(0).fill('#ffff00');
+	await colors.nth(1).fill('#aa00cc');
+	assert(await scheme.evaluate(el=>el.classList.contains('enable')));
+	assert.equal(await page.locator('.mulcolor[name=colsq1][data="1"]').inputValue(),'#ffff00');
+	await page.locator('.dialog .buttonOK').first().click();
+	await page.waitForFunction(()=>kernel.getProp('colsq1')==='#ff0#f80#0f0#a0c#f00#00f');
+	assert(await page.evaluate(()=>['sqrs','sq1pll','sqrcsp','sq1h','sq1t',...Object.keys(algTrainer.sets).filter(t=>t.startsWith('nocache_sq'))].every(type=>{
+		const svg=image.draw([type,tools.getCurScramble()[1],0]).render();
+		return svg.includes('fill:#ff0;') && svg.includes('fill:#a0c;');
+	})));
 	const scramble = await solve();
 	await page.reload();
 	await page.waitForFunction(()=>window.tools?.getCurScramble()?.[0]==='nocache_sqobl');
 	assert(await auf.isChecked());
+	assert.equal(await page.evaluate(()=>kernel.getProp('colsq1')),'#ff0#f80#0f0#a0c#f00#00f');
 	await menu.selectOption(standard);
 	await page.waitForFunction(()=>tools.getCurScramble()[0]==='333');
 	assert(await panel.isHidden());

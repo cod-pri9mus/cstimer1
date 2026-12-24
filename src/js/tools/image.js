@@ -157,11 +157,11 @@ var image = (function() {
 			}
 		}
 
-		function drawPosit(svg, sc, colors, sq2sc, half, isOBL) {
-			// Draw OBL faces last so the side stickers cannot cover their grey borders.
+		function drawPosit(svg, sc, colors, sq2sc, half) {
+			// Draw Square-1 faces last to keep adjacent black pieces distinguishable.
 			var faces = [];
 			function drawFace(color, points, trans) {
-				if (isOBL) {
+				if (!sq2sc) {
 					faces.push([Transform(points, trans), color]);
 				} else {
 					drawPolygon(svg, color, points, trans);
@@ -220,10 +220,10 @@ var image = (function() {
 			return svg;
 		}
 
-		function scrImage(svg, moveseq, isSQ2, isOBL) {
+		function scrImage(svg, moveseq, isSQ2) {
 			var cols = kernel.getProp('colsq1').match(colre);
 			colors = {
-				'U': isOBL && cols[0].toLowerCase() == '#ff0' ? '#000' : cols[0],
+				'U': cols[0],
 				'R': cols[1],
 				'F': cols[2],
 				'D': cols[3],
@@ -279,7 +279,7 @@ var image = (function() {
 				}
 			}
 			//draw top and bottom
-			drawPosit(svg, sc, colors, sq2sc, false, isOBL);
+			drawPosit(svg, sc, colors, sq2sc);
 
 			if (recons.at(-1) == '/') {
 				recons.pop();
@@ -1027,7 +1027,7 @@ var image = (function() {
 			}
 			recons = polyhedronImage(svg, type, scramble[1], faceNameMask, type == 'klm' ? 0.1 : 0);
 		} else if (type == "sq1" || type == "sq2") {
-			recons = sq1Image.scrImage(svg, scramble[1], type == "sq2", scramble[0] == 'nocache_sqobl');
+			recons = sq1Image.scrImage(svg, scramble[1], type == "sq2");
 		} else if (type == "clk") {
 			clkImage(svg, scramble[1]);
 		} else if (type == "gear") {
