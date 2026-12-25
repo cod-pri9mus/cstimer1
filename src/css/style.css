@@ -655,6 +655,94 @@ a {
 	font-family: iconfont, Arial;
 }
 
+.dialogrecons {
+	inset: 10% 12%;
+}
+
+.reconsViewer {
+	display: flex;
+	align-items: center;
+	gap: 1em;
+}
+
+.replayPlayer {
+	width: 100%;
+	height: 100%;
+}
+
+.reconsViewer .replayPlayer {
+	flex: 1 1 50%;
+	min-width: 0;
+}
+
+.reconsViewer .playbutton {
+	min-width: 12%;
+	line-height: 2;
+}
+
+.reconsDetails {
+	flex: 1 1 50%;
+	min-width: 0;
+	max-height: 100%;
+	overflow: auto;
+	text-align: left;
+	line-height: 1.45;
+	overflow-wrap: anywhere;
+	font-variant-numeric: tabular-nums;
+}
+
+.reconsDetails > b {
+	display: block;
+	margin-top: .75em;
+}
+
+.reconsDetails .table {
+	margin-top: .75em;
+	width: 100%;
+}
+
+.reconsNav {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+}
+
+.reconsMoves, .reconsScramble {
+	font-family: monospace;
+	white-space: pre-wrap;
+	user-select: text;
+}
+
+.reconsMoves span {
+	padding: .1em;
+	border-radius: .2em;
+}
+
+.reconsSummary {
+	font: .82em/1.35 Arial, sans-serif;
+	max-width: 25em;
+	white-space: normal;
+	margin-bottom: .5em;
+}
+
+@media (max-aspect-ratio: 6/5), (max-width: 760px) {
+	.dialogrecons {
+		inset: 4%;
+	}
+
+	.reconsViewer {
+		display: block;
+	}
+
+	.reconsViewer .replayPlayer {
+		height: 48vh;
+	}
+
+	.reconsDetails {
+		max-height: none;
+	}
+}
+
 #about {
 	line-height: 1.6em;
 	text-align: left;
@@ -921,6 +1009,19 @@ div.helptable ul {
 	margin-top: 0.3em;
 }
 
+.scropt-search-row {
+	margin: 0.5em 0;
+}
+
+.scropt-search {
+	box-sizing: border-box;
+	width: min(20em, 100%);
+	border: 0.1rem solid;
+	border-radius: 0.2rem;
+	padding: 0.25em 0.5em;
+	font: inherit;
+}
+
 .sflt > div > div,
 .sflt > div > div.sdetail > div {
 	display: inline-block;
@@ -956,7 +1057,25 @@ div.helptable ul {
 
 .sflt img {
 	display: block;
+	width: 5em;
+	height: 5em;
 	margin: 0.1em auto;
+	object-fit: contain;
+}
+
+.sflt-fto > div > div:not(.sdetail),
+.sflt-fto > div > div.sdetail > div {
+	width: 10em;
+}
+
+.sflt-fto img {
+	width: 100%;
+	height: auto;
+}
+
+.sflt-fto .sgrp > .click {
+	position: static;
+	display: inline-block;
 }
 
 .sflt .sgrp > label.noimg {
@@ -1277,18 +1396,20 @@ html.m .mhide, html:not(.m) .mshow {
 	overflow: hidden;
 }
 
-.m.toolf .mywindow, .m.toolt .mywindow {
+.m.toolf .mywindow, .m.toolt .mywindow,
+.m:not(.toolt) #wndctn:has(.reconsSummary) > :is(#stats, #toolsDiv) {
 	position: relative;
 }
 
-.m.toolf #wndctn {
+/* Let the session summary wrap above the times on narrow screens. */
+.m.toolf #wndctn, .m:not(.toolt) #wndctn:has(.reconsSummary) {
 	display: flex;
 	flex-direction: row;
 	flex-wrap: wrap-reverse;
 	align-content: end;
 }
 
-.m.toolf #toolsDiv {
+.m.toolf #toolsDiv, .m:not(.toolt) #toolsDiv:has(.reconsSummary) {
 	margin-left: auto;
 }
 

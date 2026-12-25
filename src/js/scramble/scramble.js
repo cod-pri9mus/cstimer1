@@ -672,7 +672,7 @@ var scramble = ISCSTIMER && execMain(function(rn, rndEl) {
 	}
 
 	function showScrOpt() {
-		scrFltDiv.empty();
+		scrFltDiv.empty().toggleClass('sflt-fto', tools.puzzleType(type) == 'fto');
 		var modified = false;
 		var data = getExtra(type, 0);
 		var probs = getExtra(type, 1);
@@ -684,9 +684,16 @@ var scramble = ISCSTIMER && execMain(function(rn, rndEl) {
 			var imgGen = getExtra(type, 2);
 			sel = getScrFltSel(type, data);
 			scrFltDiv.append(scrFltSelAll, scrFltSelNon);
+			var ru = LANG_CUR == 'ru-ru';
+			var searchLabel = ru ? 'Поиск по названию' : 'Search by case name';
+			var search = $('<input type="search" class="scropt-search">')
+				.attr({'aria-label': searchLabel, placeholder: searchLabel});
 			var cardDiv = $('<div>');
+			var results = $('<div class="scropt-results">').hide();
+			var empty = $('<p role="status">').text(ru ? 'Ничего не найдено' : 'No matching cases').hide();
+			var searchCards = [];
 			var openEnt = null;
-			scrFltDiv.append(cardDiv);
+			scrFltDiv.append($('<p class="scropt-search-row">').append(search), cardDiv, results, empty);
 
 			var entMap = {};
 			var entities = [];
@@ -714,9 +721,19 @@ var scramble = ISCSTIMER && execMain(function(rn, rndEl) {
 				}
 				var img = $('<img>');
 				imgGen(idx, img);
-				img.width('5em');
-				img.height('5em');
 				label.append(img);
+			}
+
+			function caseChoice(ent, idx, name) {
+				var chk = $('<input type="checkbox">').prop('checked', !!sel[idx]);
+				var label = $('<label>').attr('title', data[idx]).addClass('bimg')
+					.append(chk, ' ', $('<span>').text(name));
+				addThumb(label, idx);
+				chk.change(function() {
+					sel[idx] = this.checked ? 1 : 0;
+					updateEnt(ent);
+				});
+				return {card: $('<div>').append(label), chk: chk};
 			}
 
 			function updateEnt(ent) {
@@ -730,11 +747,10 @@ var scramble = ISCSTIMER && execMain(function(rn, rndEl) {
 				if (ent.toggle) {
 					ent.toggle.text('[' + cnt + '/' + total + ']');
 				}
-				if (!ent.caseChks) {
-					return;
-				}
-				for (var i = 0; i < ent.caseChks.length; i++) {
-					ent.caseChks[i][0].checked = !!sel[ent.idx[i]];
+				for (var i = 0; i < ent.idx.length; i++) {
+					var idx = ent.idx[i];
+					if (ent.caseChks) ent.caseChks[i].prop('checked', !!sel[idx]);
+					if (searchCards[idx]) searchCards[idx].chk.prop('checked', !!sel[idx]);
 				}
 			}
 
@@ -744,16 +760,9 @@ var scramble = ISCSTIMER && execMain(function(rn, rndEl) {
 				}
 				ent.caseChks = [];
 				$.each(ent.idx, function(_, idx) {
-					var label = $('<label>').attr('title', data[idx]).addClass('bimg');
-					var chk = $('<input type="checkbox">');
-					label.append(chk, ' ', $('<span>').text(data[idx].slice(data[idx].indexOf('-') + 1)));
-					addThumb(label, idx);
-					chk.change(function() {
-						sel[idx] = this.checked ? 1 : 0;
-						updateEnt(ent);
-					});
-					ent.caseChks.push(chk);
-					ent.detail.append($('<div>').append(label));
+					var choice = caseChoice(ent, idx, data[idx].slice(ent.name.length + 1));
+					ent.caseChks.push(choice.chk);
+					ent.detail.append(choice.card);
 				});
 				updateEnt(ent);
 			}
@@ -813,6 +822,30 @@ var scramble = ISCSTIMER && execMain(function(rn, rndEl) {
 			for (var i = 0; i < entities.length; i++) {
 				addCard(entities[i]);
 			}
+
+			function normalizeName(text) {
+				return text.toLowerCase().replace(/[‐‑–]/g, '-').replace(/\s+/g, ' ').trim();
+			}
+
+			var searchableNames = data.map(normalizeName);
+			search.on('input', function() {
+				var query = normalizeName(this.value);
+				results.children().detach();
+				cardDiv.toggle(!query);
+				results.toggle(!!query);
+				if (query) {
+					entities.forEach(function(ent) {
+						ent.idx.forEach(function(idx) {
+							if (!searchableNames[idx].includes(query)) return;
+							if (!searchCards[idx]) {
+								searchCards[idx] = caseChoice(ent, idx, data[idx]);
+							}
+							results.append(searchCards[idx].card);
+						});
+					});
+				}
+				empty.toggle(!!query && !results.children().length);
+			});
 
 			function setAll(val) {
 				for (var i = 0; i < sel.length; i++) {

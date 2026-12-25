@@ -37,6 +37,7 @@ var algTrainer = ISCSTIMER && execMain(function() {
 		if (key.startsWith('333')) return ['', 'U', 'U2', "U'"];
 		if (key.startsWith('fto')) return ['', 'U', "U'"];
 		if (key == 'sqcp' || key == 'sqep') return turns.map(function(n) { return [n, n]; });
+		// In PBL, independent quarter turns preserve both layer permutations up to alignment.
 		var layers = [turns, turns];
 		if (key == 'sqcs') {
 			// A non-square layer can only turn to a position with both cuts clear.
@@ -119,7 +120,7 @@ var algTrainer = ISCSTIMER && execMain(function() {
 				return;
 			}
 		}
-		add('sq1pll', ['sqobl','sqcs','sqeo','sqco','sqep','sqcp']);
+		add('sq1pll', ['sqobl','sqcs','sqeo','sqco','sqep','sqcp','sqpbl']);
 		add('333custom', ['333f2l','333oll','333pll','333zbll','333zbls']);
 		add('ftocorn', ['ftol2c','ftolbt','fto1l3t','fto2l3t','fto3l3t']);
 	}

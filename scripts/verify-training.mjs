@@ -30,9 +30,13 @@ export function verifyTraining() {
 		layer.every(([start],i)=>(layer[(i+2)%8][0]-start+12)%12===3));
 	const cuts = a=>a[0]!==a[11] && a[5]!==a[6];
 	const corner = p=>p<8 ? p%2===1 : p%2===0;
+	const pblKey = state=>state.map(layer=>layer.map((_,i)=>rotate(layer,i).join(',')).sort()[0]).join('/');
+	const seenPbl = new Set([pblKey(home)]);
+	const solvedSquare = new sq1.SqCubie().toString();
 	function squareGoal(key,state) {
 		if (!cubeShape(state)) return false;
 		if (key==='sqcs') return true;
+		if (key==='sqpbl') return same(state,home);
 		if (key==='sqep') return state.every((a,i)=>cyclic(home[i],a));
 		return state.every((a,i)=>{
 			if (key==='sqcp' && !cyclic(home[i].filter(corner),a.filter(corner))) return false;
@@ -92,6 +96,12 @@ export function verifyTraining() {
 			const [id,,group,setup,solution,signature]=row;
 			const base=algTrainer.variant(key,index,0,slot);
 			if (slot==='FR' && ((setup && setup!==base.scramble)||solution!==base.solution)) throw Error('Source '+id);
+			const baseSquare = puzzle==='sq1' ? play(setup) : null;
+			const pblPosition = key==='sqpbl' ? pblKey(baseSquare) : null;
+			if (pblPosition) {
+				if (seenPbl.has(pblPosition)) throw Error('Duplicate PBL case '+id);
+				seenPbl.add(pblPosition);
+			}
 			for (const [phase,turn] of algTrainer.alignments(key,row).entries()) {
 				const item=algTrainer.variant(key,index,phase,slot);
 				const s=item.scramble, a=item.solution;
@@ -101,7 +111,7 @@ export function verifyTraining() {
 				if (puzzle==='sq1') {
 					const ref=play(s), start=square(s);
 					check(same(ref,start.layers),'SqCubie');
-					check(same(ref,play('('+turn.join(',')+')',play(setup))),'alignment');
+					check(same(ref,play('('+turn.join(',')+')',baseSquare)),'alignment');
 					if (phase) check(ref.every(cuts),'slice boundaries');
 					if (key==='sqcs') {
 						const sig=snapshot(ref).map(layer=>{
@@ -111,8 +121,13 @@ export function verifyTraining() {
 						check(sig===signature,'shape '+sig+' vs '+signature);
 					}
 					if (key==='sqobl') check(pattern(snapshot(ref))===signature,'pattern');
-					const result=square(a,start.sc).layers;
-					check(same(result,play(a,ref)) && squareGoal(key,result),'stage');
+					const result=square(a,start.sc);
+					check(same(result.layers,play(a,ref)) && squareGoal(key,result.layers),'stage');
+					if (pblPosition) {
+						check(cubeShape(ref) && ref.every((layer,i)=>layer.every(p=>Number(p>=8)===i)) &&
+							pblKey(ref)===pblPosition,'PBL case identity');
+						check(result.sc.toString()===solvedSquare,'PBL layers and equator');
+					}
 				} else if (puzzle==='333') {
 					const c=cube(s+' '+a);
 					const start=cube(s);

@@ -460,8 +460,9 @@ var cubeutil = (function() {
 			if (f > 14) {
 				p = "2'".indexOf(m[5] || 'X') + 2;
 				f = [0, 4, 5][f % 3];
-				moveseq.push([moveMap.indexOf("FRUBLD".charAt(f)), 2, p]);
-				moveseq.push([moveMap.indexOf("FRUBLD".charAt(f)), 1, 4 - p]);
+				// Use the same default layer bound as ordinary wide/face turns.
+				moveseq.push([moveMap.indexOf("FRUBLD".charAt(f)), 2, p, -1]);
+				moveseq.push([moveMap.indexOf("FRUBLD".charAt(f)), 1, 4 - p, -1]);
 				continue;
 			}
 			w = (m[1] || '').split('-');

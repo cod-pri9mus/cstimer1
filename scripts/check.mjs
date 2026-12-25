@@ -59,7 +59,8 @@ try {
 	await panel.waitFor();
 	const counts = await page.evaluate(verifyTraining);
 	console.log(counts);
-	assert.deepEqual(Object.values(counts).map(c=>c[0]),[169,7,7,49,8,185,41,57,21,472,302,19,95,179,44,17]);
+	assert.deepEqual(Object.values(counts).map(c=>c[0]),[169,7,7,49,8,185,41,57,21,472,302,19,95,179,44,17,967]);
+	assert.deepEqual(counts.sqpbl,[967,15472]);
 	const auf = panel.locator('input');
 	assert.equal(await auf.isChecked(),false);
 	const base = await page.evaluate(()=>tools.getCurScramble()[1]);
@@ -127,7 +128,7 @@ try {
 	// Drive the actual menus and compare the tool's displayed image to the issued scramble.
 	const groups = await page.evaluate(()=>scrdata.map(([label,entries])=>
 		[label,entries.map(e=>e[1]).filter(t=>algTrainer.sets[t])]).filter(g=>g[1].length));
-	assert.equal(groups.flatMap(g=>g[1]).length,16);
+	assert.equal(groups.flatMap(g=>g[1]).length,17);
 	for (const [label,types] of groups) {
 		await menu.selectOption({label});
 		for (const type of types) {
@@ -135,6 +136,30 @@ try {
 			await page.waitForFunction(t=>tools.getCurScramble()[0]===t,type);
 			await panel.waitFor();
 			if (type==='nocache_333f2l') await panel.locator('select').selectOption('BL');
+			if (type==='nocache_sqpbl') {
+				assert.equal(await modes.locator('option:checked').innerText(),'PBL');
+				await auf.uncheck();
+				await page.locator('#scrambleDiv .title input').click();
+				assert.equal(await page.locator('.sflt .sgrp').count(),44);
+				await page.locator('.sflt input[type=button]').nth(1).click();
+				await page.getByRole('searchbox', {name:'Поиск по названию'}).fill('Solved / E');
+				await page.locator('.scropt-results label[title="Solved on top-Solved / E"] input').check();
+				await page.locator('.dialog .buttonOK').first().click();
+				await page.locator('.dialog .sflt').waitFor({state:'hidden'});
+				await page.waitForFunction(()=>tools.getCurScramble()[1]===trainingCases.sqpbl.find(row=>row[0]==='pbl-solved-e')[3]);
+				await panel.locator('button').click();
+				assert.equal(await panel.locator('.trainingAnswer').innerText(),
+					await page.evaluate(()=>trainingCases.sqpbl.find(row=>row[0]==='pbl-solved-e')[4]));
+				await auf.check();
+				await page.reload();
+				await page.waitForFunction(()=>tools.getCurScramble()[0]==='nocache_sqpbl');
+				assert(await auf.isChecked());
+				assert.match(await panel.locator('strong').innerText(),/Solved \/ E$/);
+				assert(await page.evaluate(()=>{
+					const current=tools.getCurScramble();
+					return image.draw(current).render()===image.draw(['sqrs',current[1],0]).render();
+				}));
+			}
 			if (await auf.isVisible()) await auf.check();
 			await panel.locator('button').click();
 			await panel.locator('.trainingAnswer').waitFor();
@@ -155,11 +180,43 @@ try {
 				assert.equal(await panel.locator('select').inputValue(),'BL');
 				assert(await auf.isChecked());
 			}
+			if (type==='nocache_ftol2c') {
+				await page.locator('#scrambleDiv .title input').click();
+				await page.locator('.sflt .sgrp > .click').first().click();
+				for (const container of ['.sgrp', '.sdetail']) {
+					const thumb = page.locator('.sflt ' + container + ' img').first();
+					assert(await thumb.evaluate(async img=>{
+						await img.decode();
+						const style = getComputedStyle(img);
+						const bounds = img.getBoundingClientRect();
+						const relativeWidth = parseFloat(style.width) / parseFloat(style.fontSize);
+						return relativeWidth > 9 &&
+							Math.abs(bounds.width / bounds.height - img.naturalWidth / img.naturalHeight) < 0.03;
+					}));
+				}
+				assert(await page.locator('.sflt .sgrp').first().evaluate(group=>
+					group.querySelector('img').getBoundingClientRect().bottom <=
+					group.querySelector('.click').getBoundingClientRect().top));
+				const search = page.getByRole('searchbox', {name:'Поиск по названию'});
+				await search.fill('l2c 8');
+				const result = page.locator('.scropt-results input');
+				assert.equal(await result.count(),1);
+				await result.uncheck();
+				await search.fill('');
+				await page.locator('.sflt .sgrp > .click').nth(1).click();
+				const grouped = page.locator('.sflt .sdetail label[title$="-L2C 8"]');
+				assert.equal(await grouped.locator('input').isChecked(),false);
+				await grouped.locator('input').check();
+				await search.fill('l2c 8');
+				assert(await result.isChecked());
+				await page.locator('.dialog .buttonOK').first().click();
+			}
 			if (type==='nocache_fto3l3t') {
 				await page.locator('#scrambleDiv .title input').click();
 				await page.locator('.sflt input[type=button]').nth(1).click();
 				await page.locator('.sflt label[title="TL"] input').check();
 				await page.locator('.dialog .buttonOK').first().click();
+				await page.locator('.dialog .sflt').waitFor({state:'hidden'});
 				await page.waitForFunction(()=>document.querySelector('#trainingPanel strong').textContent.includes('→ LT'));
 				const previous=await page.evaluate(()=>tools.getCurScramble()[1]);
 				const history=page.locator('#scrambleDiv .title nobr').last().locator('span');
@@ -180,6 +237,23 @@ try {
 		const images = [...document.querySelectorAll(".sflt img")];
 		return images.length===185 && images.every(img=>img.naturalWidth);
 	});
+	const search = page.getByRole('searchbox', {name:'Поиск по названию'});
+	await search.fill('  TrEE   /  LeFt ');
+	const choices = page.locator('.scropt-results label');
+	assert.deepEqual(await choices.locator('span').allTextContents(),[
+		'Tree / Left Cut','Tree / Left Kite','Tree / Left Pinwheel'
+	]);
+	await choices.first().locator('input').uncheck();
+	await search.fill('case-that-does-not-exist');
+	assert(await page.getByText('Ничего не найдено').isVisible());
+	await search.fill('');
+	assert.equal(await page.locator('.sflt label:visible').count(),185);
+	assert.equal(await page.locator('.sflt label[title="Tree / Left Cut"] input').isChecked(),false);
+	assert(await page.locator('.sflt label[title="Tree / Left Kite"] input').isChecked());
+	await page.locator('.dialog .buttonOK').first().click();
+	await page.locator('.dialog .sflt').waitFor({state:'hidden'});
+	await page.locator('#scrambleDiv .title input').click();
+	assert.equal(await page.locator('.sflt label[title="Tree / Left Cut"] input').isChecked(),false);
 	assert.deepEqual(errors,[]);
 	console.log('Passed all training sets, image tool, solves, reload and import',url);
 } finally {
