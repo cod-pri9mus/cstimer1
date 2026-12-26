@@ -87,6 +87,7 @@ try {
 			solution.length>0;
 	}));
 	await page.locator('.mybutton.c1').click();
+	assert.equal(await page.locator('.dialogoption input[name=scrHighlightFork]').count(),0);
 	const scheme = page.locator('.options .tab').last();
 	assert.match(await scheme.innerText(),/Цветовая схема/i);
 	await page.waitForFunction(()=>!$('.dialog').is(':animated'));
@@ -131,7 +132,15 @@ try {
 	assert.equal(groups.flatMap(g=>g[1]).length,17);
 	for (const [label,types] of groups) {
 		await menu.selectOption({label});
-		assert.deepEqual(await modes.locator('option.fork-mode').evaluateAll(options=>options.map(option=>option.value)),types);
+		assert.equal(await modes.locator('option[value="ftol3t"]').count(),0);
+		assert.deepEqual(await modes.locator('option').evaluateAll(options=>options
+			.filter(option=>algTrainer.sets[option.value]).map(option=>option.value)),types);
+		assert(await modes.evaluate(select=>new Set([...select.options].map(option=>getComputedStyle(option).color)).size===1));
+		if (types.includes('nocache_fto1l3t')) {
+			for (const type of ['ftol4t','ftotcp']) {
+				assert.equal(await modes.locator('option[value="'+type+'"]').count(),1);
+			}
+		}
 		for (const type of types) {
 			await modes.selectOption(type);
 			await page.waitForFunction(t=>tools.getCurScramble()[0]===t,type);
@@ -233,25 +242,6 @@ try {
 	}
 	await selectOBL();
 	await panel.waitFor();
-	async function setForkHighlight(enabled) {
-		await page.locator('.mybutton.c1').click();
-		await page.waitForFunction(()=>!$('.dialog').is(':animated'));
-		await page.locator('.dialogoption .tab').getByText('скрамбл', {exact:true}).click();
-		await page.locator('.dialogoption input[name=scrHighlightFork]').setChecked(enabled);
-		await page.locator('.dialog .buttonOK').first().click();
-		await page.locator('.dialog').waitFor({state:'hidden'});
-	}
-	const optionColor = value=>modes.locator('option[value="'+value+'"]').evaluate(option=>getComputedStyle(option).color);
-	assert.notEqual(await optionColor('nocache_sqobl'),await optionColor('sq1pll'));
-	const beforeHighlightToggle = await page.evaluate(()=>tools.getCurScramble());
-	await setForkHighlight(false);
-	assert.equal(await optionColor('nocache_sqobl'),await optionColor('sq1pll'));
-	assert.deepEqual(await page.evaluate(()=>tools.getCurScramble()),beforeHighlightToggle);
-	await page.reload();
-	await page.waitForFunction(()=>window.tools?.getCurScramble()?.[0]==='nocache_sqobl');
-	assert.equal(await optionColor('nocache_sqobl'),await optionColor('sq1pll'));
-	await setForkHighlight(true);
-	assert.notEqual(await optionColor('nocache_sqobl'),await optionColor('sq1pll'));
 	await page.locator("#scrambleDiv .title input").click();
 	await page.waitForFunction(()=>{
 		const images = [...document.querySelectorAll(".sflt img")];
@@ -274,6 +264,26 @@ try {
 	await page.locator('.dialog .sflt').waitFor({state:'hidden'});
 	await page.locator('#scrambleDiv .title input').click();
 	assert.equal(await page.locator('.sflt label[title="Tree / Left Cut"] input').isChecked(),false);
+	await page.locator('.dialog .buttonOK').first().click();
+	await page.locator('.dialog .sflt').waitFor({state:'hidden'});
+	await page.evaluate(()=>kernel.setProp('scrType','ftol3t','session'));
+	await page.waitForFunction(()=>tools.getCurScramble()[0]==='nocache_fto1l3t');
+	assert.equal(await modes.inputValue(),'nocache_fto1l3t');
+	assert.match(await page.evaluate(()=>scramble.getTypeName('ftol3t')),/>L3T$/);
+	await page.evaluate(()=>{
+		const properties = $.getStorage('properties',{});
+		properties.scrType = 'ftol3t';
+		properties.scrHighlightFork = true;
+		const sessions = JSON.parse(properties.sessionData);
+		sessions[properties.session || 1].opt.scrType = 'ftol3t';
+		properties.sessionData = JSON.stringify(sessions);
+		$.setStorage('properties',properties);
+	});
+	await page.reload();
+	await page.waitForFunction(()=>window.tools?.getCurScramble()?.[0]==='nocache_fto1l3t');
+	assert.equal(await modes.locator('option[value="ftol3t"]').count(),0);
+	assert(await modes.evaluate(select=>new Set([...select.options].map(option=>getComputedStyle(option).color)).size===1));
+	assert.deepEqual(await page.evaluate(()=>storage.get(1)),saved.session1);
 	assert.deepEqual(errors,[]);
 	console.log('Passed all training sets, image tool, solves, reload and import',url);
 } finally {

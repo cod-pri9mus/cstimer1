@@ -349,6 +349,7 @@ var kernel = execMain(function() {
 
 		function setProp(key, value, signalType) {
 			if (key == 'colsq1') value = normalizeSquare(value);
+			if (key == 'scrType' && value == 'ftol3t') value = 'nocache_fto1l3t';
 			for (var module in proSets) {
 				if (key in proSets[module] && proSets[module][key][0] !== undefined && proSets[module][key][0].val() != value) {
 					proSets[module][key][0].val(value);
@@ -410,6 +411,7 @@ var kernel = execMain(function() {
 		function load() {
 			properties = $.getStorage('properties', {});
 			if ('colsq1' in properties) properties['colsq1'] = normalizeSquare(properties['colsq1']);
+			if (properties['scrType'] == 'ftol3t') properties['scrType'] = 'nocache_fto1l3t';
 		}
 
 		$(function() {
