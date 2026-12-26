@@ -927,6 +927,11 @@ div.helptable ul {
 	margin-bottom: 0.5em;
 }
 
+#scrambleDiv.highlight-fork-modes select > option.fork-mode {
+	color: #d33;
+	color: color-mix(in srgb, #f22 62%, currentColor);
+}
+
 #toolsDiv > div > div {
 	font-family: Lucida Console, Monospace;
 	font-size: 1.5em;

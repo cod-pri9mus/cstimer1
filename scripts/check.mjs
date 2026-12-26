@@ -131,6 +131,7 @@ try {
 	assert.equal(groups.flatMap(g=>g[1]).length,17);
 	for (const [label,types] of groups) {
 		await menu.selectOption({label});
+		assert.deepEqual(await modes.locator('option.fork-mode').evaluateAll(options=>options.map(option=>option.value)),types);
 		for (const type of types) {
 			await modes.selectOption(type);
 			await page.waitForFunction(t=>tools.getCurScramble()[0]===t,type);
@@ -232,6 +233,25 @@ try {
 	}
 	await selectOBL();
 	await panel.waitFor();
+	async function setForkHighlight(enabled) {
+		await page.locator('.mybutton.c1').click();
+		await page.waitForFunction(()=>!$('.dialog').is(':animated'));
+		await page.locator('.dialogoption .tab').getByText('скрамбл', {exact:true}).click();
+		await page.locator('.dialogoption input[name=scrHighlightFork]').setChecked(enabled);
+		await page.locator('.dialog .buttonOK').first().click();
+		await page.locator('.dialog').waitFor({state:'hidden'});
+	}
+	const optionColor = value=>modes.locator('option[value="'+value+'"]').evaluate(option=>getComputedStyle(option).color);
+	assert.notEqual(await optionColor('nocache_sqobl'),await optionColor('sq1pll'));
+	const beforeHighlightToggle = await page.evaluate(()=>tools.getCurScramble());
+	await setForkHighlight(false);
+	assert.equal(await optionColor('nocache_sqobl'),await optionColor('sq1pll'));
+	assert.deepEqual(await page.evaluate(()=>tools.getCurScramble()),beforeHighlightToggle);
+	await page.reload();
+	await page.waitForFunction(()=>window.tools?.getCurScramble()?.[0]==='nocache_sqobl');
+	assert.equal(await optionColor('nocache_sqobl'),await optionColor('sq1pll'));
+	await setForkHighlight(true);
+	assert.notEqual(await optionColor('nocache_sqobl'),await optionColor('sq1pll'));
 	await page.locator("#scrambleDiv .title input").click();
 	await page.waitForFunction(()=>{
 		const images = [...document.querySelectorAll(".sflt img")];

@@ -650,6 +650,9 @@ var scramble = ISCSTIMER && execMain(function(rn, rndEl) {
 		scrLen.val(Math.abs(len));
 		scrLen[0].disabled = len <= 0;
 		var curType = menu.getSelected();
+		selects[1].children('option').each(function() {
+			$(this).toggleClass('fork-mode', !!algTrainer.sets[this.value]);
+		});
 		if (curType in helpMsg) {
 			scrHelp.text(helpMsg[curType]).show();
 		} else {
@@ -896,6 +899,8 @@ var scramble = ISCSTIMER && execMain(function(rn, rndEl) {
 				ssdiv.css('font-size', value[1] / 7 + 'em');
 			} else if (value[0] == 'scrMono') {
 				div.css('font-family', value[1] ? 'Monospace' : 'Arial');
+			} else if (value[0] == 'scrHighlightFork') {
+				div.toggleClass('highlight-fork-modes', value[1]);
 			} else if (value[0] == 'scrType') {
 				if (value[1] != menu.getSelected()) {
 					loadType(value[1]);
@@ -1050,13 +1055,15 @@ var scramble = ISCSTIMER && execMain(function(rn, rndEl) {
 
 	$(function() {
 		kernel.regListener('scramble', 'time', procSignal);
-		kernel.regListener('scramble', 'property', procSignal, /^scr(?:Size|Mono|Type|Lim|Align|Wrap|Fast|KeyM|Hide|Neut|EqPr|Clk)$/);
+		kernel.regListener('scramble', 'property', procSignal, /^scr(?:Size|Mono|Type|Lim|Align|Wrap|Fast|KeyM|Hide|Neut|EqPr|Clk|HighlightFork)$/);
 		kernel.regListener('scramble', 'button', procSignal, /^scramble$/);
 		kernel.regListener('scramble', 'ctrl', procSignal, /^scramble$/);
 		kernel.regListener('scramble', 'scrfix', procSignal);
 		kernel.regProp('scramble', 'scrSize', 2, PROPERTY_SCRSIZE, [15, 5, 50], 1);
 		kernel.regProp('scramble', 'scrASize', 0, PROPERTY_SCRASIZE, [true], 1);
 		kernel.regProp('scramble', 'scrMono', 0, PROPERTY_SCRMONO, [true], 1);
+		kernel.regProp('scramble', 'scrHighlightFork', 0, LANG_CUR == 'ru-ru'
+			? 'Подсвечивать добавленные режимы красным' : 'Highlight added modes in red', [true]);
 		kernel.regProp('scramble', 'scrLim', 0, PROPERTY_SCRLIM, [false], 1);
 		kernel.regProp('scramble', 'scrAlign', 1, PROPERTY_SCRALIGN, ['c', ['c', 'l', 'r'], PROPERTY_SCRALIGN_STR.split('|')], 1);
 		kernel.regProp('scramble', 'scrWrap', 1, PROPERTY_SCRWRAP, ['b', ['b', 'n'], PROPERTY_SCRWRAP_STR.split('|')], 1);
